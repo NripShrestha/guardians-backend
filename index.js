@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
@@ -9,10 +11,10 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-mongoose.connect("mongodb://127.0.0.1:27017/Guardians");
+const dbURI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/Guardians";
+mongoose.connect(dbURI);
 
 // const JWT_SECRET = "fyp_secret_key";
-require("dotenv").config();
 const JWT_SECRET = process.env.JWT_SECRET;
 // ── VALIDATION HELPERS ───────────────────────────────────────────────────────
 const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -109,7 +111,11 @@ app.post("/forgot-password", async (req, res) => {
     }
 
     if (!validatePassword(newPassword)) {
-      return res.json({ success: false, message: "Password must be at least 6 characters with 1 uppercase, 1 lowercase, and 1 number" });
+      return res.json({
+        success: false,
+        message:
+          "Password must be at least 6 characters with 1 uppercase, 1 lowercase, and 1 number",
+      });
     }
 
     user.password = newPassword;
@@ -240,7 +246,23 @@ app.get("/progress", authenticateToken, async (req, res) => {
 // ── SAVE PROGRESS ─────────────────────────────────────────────────────────────
 // Called when player clicks the Save button in HUD
 app.post("/progress", authenticateToken, async (req, res) => {
-  const { currentMissionId, currentStage, taskResult, shooterHighscore, shooterPlays, shooterHighscoreCount, characterType, playerPosition, taskResults, quizScore, quizHighScore, quizAnswers, quizCompletedOnce, quizPerfectOnce, hasSeenTutorial } = req.body;
+  const {
+    currentMissionId,
+    currentStage,
+    taskResult,
+    shooterHighscore,
+    shooterPlays,
+    shooterHighscoreCount,
+    characterType,
+    playerPosition,
+    taskResults,
+    quizScore,
+    quizHighScore,
+    quizAnswers,
+    quizCompletedOnce,
+    quizPerfectOnce,
+    hasSeenTutorial,
+  } = req.body;
 
   if (!currentMissionId || !currentStage) {
     return res
@@ -273,7 +295,10 @@ app.post("/progress", authenticateToken, async (req, res) => {
       if (playerPosition) progressDoc.playerPosition = playerPosition;
 
       if (shooterHighscore !== undefined) {
-        progressDoc.shooterHighscore = Math.max(progressDoc.shooterHighscore || 0, shooterHighscore);
+        progressDoc.shooterHighscore = Math.max(
+          progressDoc.shooterHighscore || 0,
+          shooterHighscore,
+        );
       }
       if (shooterPlays !== undefined) {
         progressDoc.shooterPlays = shooterPlays;
@@ -299,12 +324,18 @@ app.post("/progress", authenticateToken, async (req, res) => {
       // ── Quiz fields ───────────────────────────────────────────────────
       if (quizScore !== undefined) progressDoc.quizScore = quizScore;
       if (quizHighScore !== undefined) {
-        progressDoc.quizHighScore = Math.max(progressDoc.quizHighScore || 0, quizHighScore);
+        progressDoc.quizHighScore = Math.max(
+          progressDoc.quizHighScore || 0,
+          quizHighScore,
+        );
       }
       if (Array.isArray(quizAnswers)) progressDoc.quizAnswers = quizAnswers;
-      if (quizCompletedOnce !== undefined) progressDoc.quizCompletedOnce = quizCompletedOnce;
-      if (quizPerfectOnce !== undefined) progressDoc.quizPerfectOnce = quizPerfectOnce;
-      if (hasSeenTutorial !== undefined) progressDoc.hasSeenTutorial = hasSeenTutorial;
+      if (quizCompletedOnce !== undefined)
+        progressDoc.quizCompletedOnce = quizCompletedOnce;
+      if (quizPerfectOnce !== undefined)
+        progressDoc.quizPerfectOnce = quizPerfectOnce;
+      if (hasSeenTutorial !== undefined)
+        progressDoc.hasSeenTutorial = hasSeenTutorial;
     }
 
     await progressDoc.save();
@@ -352,6 +383,7 @@ app.post("/progress/reset", authenticateToken, async (req, res) => {
   }
 });
 
-app.listen(3001, () => {
-  console.log("Server is running on port 3001");
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });
